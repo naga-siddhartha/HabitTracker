@@ -145,7 +145,7 @@ struct SettingsView: View {
                     Task { await purchases.purchaseRemoveAds() }
                 } label: {
                     SettingsRow(icon: "sparkles", iconColor: .brandPurple, title: "Remove Ads") {
-                        if purchases.isWorking {
+                        if purchases.isWorking || purchases.isLoadingProduct {
                             ProgressView()
                         } else if let price = purchases.removeAdsProduct?.displayPrice {
                             Text(price).foregroundStyle(.secondary)
@@ -159,7 +159,12 @@ struct SettingsView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .disabled(purchases.isWorking)
+                .disabled(purchases.isWorking || purchases.isLoadingProduct)
+                .task {
+                    if purchases.removeAdsProduct == nil {
+                        await purchases.loadProduct()
+                    }
+                }
 
                 Button {
                     Task { await purchases.restore() }
@@ -169,7 +174,7 @@ struct SettingsView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .disabled(purchases.isWorking)
+                .disabled(purchases.isWorking || purchases.isLoadingProduct)
             }
         } footer: {
             if !purchases.isAdFree {
