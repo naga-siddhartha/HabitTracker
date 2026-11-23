@@ -233,11 +233,11 @@ struct StreaksDetailView: View {
                 VStack(alignment: .leading, spacing: config.spacingS) {
                     Label(item.habit.name, systemImage: "circle.fill").foregroundStyle(item.habit.displayColor).font(.headline)
                     HStack {
-                        StreakLabel(text: "\(item.current) current")
+                        StreakLabel(days: item.current)
                         Spacer()
                         HStack(spacing: 4) {
                             Image(systemName: "trophy.fill").foregroundStyle(Color.rewardGold)
-                            Text("\(item.longest) longest").foregroundStyle(.secondary)
+                            StreakLabel(days: item.longest)
                         }
                     }
                     .font(.caption)
@@ -279,7 +279,7 @@ struct HabitsDetailView: View {
                     }
                     Text("Frequency: \(habit.frequency.rawValue.capitalized)").font(.caption).foregroundStyle(.secondary)
                     if let streak = habit.streakIfStarted {
-                        StreakLabel(text: "Current streak: \(streak.currentStreak) days")
+                        StreakLabel(days: streak.currentStreak)
                     }
                     Text("Created: \(habit.createdAt.mediumDateString)").font(.caption2).foregroundStyle(.secondary)
                 }
@@ -358,7 +358,7 @@ struct StreakRow: View {
             }
             Text(habit.name).font(.subheadline)
             Spacer()
-            StreakLabel(text: "\(habit.liveStreak.longestStreak) days")
+            StreakLabel(days: habit.liveStreak.longestStreak)
         }
         .padding(.horizontal)
     }

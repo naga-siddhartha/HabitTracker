@@ -440,7 +440,7 @@ struct HomeView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     if perfectDayStreak >= 2 {
-                        StreakLabel(text: "\(perfectDayStreak) perfect days in a row", font: .footnote)
+                        StreakLabel(days: perfectDayStreak)
                     }
                 } else {
                     Text(progressHeadline)

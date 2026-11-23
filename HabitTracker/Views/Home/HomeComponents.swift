@@ -354,9 +354,7 @@ struct ChecklistRow: View {
                         Text("·")
                             .font(.footnote)
                             .foregroundStyle(.tertiary)
-                        Text("\(streak.currentStreak)d streak")
-                            .font(.footnote.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                        TallyMarks(count: streak.currentStreak, lineHeight: 13)
                     }
                 }
             }

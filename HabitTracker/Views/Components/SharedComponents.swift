@@ -91,21 +91,81 @@ struct ProgressRing: View {
     }
 }
 
-// MARK: - Streak Label
+// MARK: - Tally Marks
 
-/// Streak count with a gold bolt. Gold is the reward color; the text stays readable gray.
-struct StreakLabel: View {
-    let text: String
-    var font: Font = .caption
+/// Renders a streak count as hand-drawn tally marks in the gold reward color.
+/// Groups of 5 (four verticals + diagonal), loose lines for the remainder.
+/// Above 20: one group glyph, a "×N" multiplier, then the remainder lines.
+struct TallyMarks: View {
+    let count: Int
+    var lineHeight: CGFloat = 12
+
+    private static let mw: CGFloat = 1.5
+    private static let ms: CGFloat = 3.5
+    private static let gg: CGFloat = 4
+
+    private var groups: Int { count / 5 }
+    private var remainder: Int { count % 5 }
+    private var compact: Bool { count > 20 }
 
     var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: "bolt.fill")
-                .foregroundStyle(Color.rewardGold)
-            Text(text)
-                .foregroundStyle(.secondary)
+        HStack(spacing: compact ? 2 : Self.gg) {
+            if compact {
+                groupCanvas
+                Text("×\(groups)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(Color.rewardGold)
+                if remainder > 0 { marksCanvas(remainder) }
+            } else {
+                ForEach(0..<groups, id: \.self) { _ in groupCanvas }
+                if remainder > 0 { marksCanvas(remainder) }
+            }
         }
-        .font(font)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(count) day streak")
+    }
+
+    private var groupCanvas: some View {
+        let mw = Self.mw, ms = Self.ms, lh = lineHeight, gold = Color.rewardGold
+        return Canvas { ctx, size in
+            let h = size.height
+            for i in 0..<4 {
+                var p = Path()
+                p.move(to: CGPoint(x: CGFloat(i) * ms + mw / 2, y: 0))
+                p.addLine(to: CGPoint(x: CGFloat(i) * ms + mw / 2, y: h))
+                ctx.stroke(p, with: .color(gold), style: StrokeStyle(lineWidth: mw, lineCap: .round))
+            }
+            var d = Path()
+            d.move(to: CGPoint(x: -1, y: h))
+            d.addLine(to: CGPoint(x: 3 * ms + mw + 1, y: 0))
+            ctx.stroke(d, with: .color(gold), style: StrokeStyle(lineWidth: mw, lineCap: .round))
+        }
+        .frame(width: 3 * ms + mw, height: lh)
+    }
+
+    private func marksCanvas(_ n: Int) -> some View {
+        let mw = Self.mw, ms = Self.ms, lh = lineHeight, gold = Color.rewardGold
+        return Canvas { ctx, size in
+            let h = size.height
+            for i in 0..<n {
+                var p = Path()
+                p.move(to: CGPoint(x: CGFloat(i) * ms + mw / 2, y: 0))
+                p.addLine(to: CGPoint(x: CGFloat(i) * ms + mw / 2, y: h))
+                ctx.stroke(p, with: .color(gold), style: StrokeStyle(lineWidth: mw, lineCap: .round))
+            }
+        }
+        .frame(width: n == 1 ? mw : CGFloat(n - 1) * ms + mw, height: lh)
+    }
+}
+
+// MARK: - Streak Label
+
+/// Wraps TallyMarks for inline streak display.
+struct StreakLabel: View {
+    let days: Int
+
+    var body: some View {
+        TallyMarks(count: days)
     }
 }
 
