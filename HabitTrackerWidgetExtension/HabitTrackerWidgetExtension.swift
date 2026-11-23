@@ -113,38 +113,71 @@ struct SmallWidgetView: View {
     let entry: WidgetEntry
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 4) {
                 Image(systemName: entry.isPerfect ? "checkmark.circle.fill" : "circle.dotted")
                     .foregroundStyle(entry.isPerfect ? goldColor : .accentColor)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                 Text("Today")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
+                Spacer()
+                if entry.totalCount > 0 {
+                    Text("\(entry.completedCount)/\(entry.totalCount)")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(entry.isPerfect ? goldColor : .primary)
+                        .monospacedDigit()
+                }
             }
-            Spacer()
-            if entry.totalCount > 0 {
-                (Text("\(entry.completedCount)")
-                    .font(.system(size: 42, weight: .bold, design: .rounded))
-                    .foregroundStyle(entry.isPerfect ? goldColor : .primary)
-                 + Text("/\(entry.totalCount)")
-                    .font(.system(size: 24, weight: .medium, design: .rounded))
-                    .foregroundStyle(.secondary))
-            } else {
+
+            if entry.habits.isEmpty {
+                Spacer()
                 Text("No habits")
-                    .font(.headline)
+                    .font(.caption)
                     .foregroundStyle(.secondary)
+                Spacer()
+            } else {
+                let visible = Array(entry.habits.prefix(6))
+                LazyVGrid(
+                    columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3),
+                    spacing: 6
+                ) {
+                    ForEach(visible, id: \.id) { habit in
+                        Button(intent: ToggleHabitIntent(habitID: habit.id)) {
+                            SmallHabitCircle(habit: habit)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("\(habit.name), \(habit.isCompleted ? "completed" : "not completed")")
+                        .accessibilityHint("Double tap to toggle")
+                    }
+                }
+                .frame(maxWidth: .infinity)
             }
-            ProgressView(value: entry.progress)
-                .tint(entry.isPerfect ? goldColor : .accentColor)
-            Text(entry.isPerfect ? "All done!" : "\(entry.totalCount - entry.completedCount) left")
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
-        .padding()
+        .padding(12)
         .containerBackground(.fill.tertiary, for: .widget)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Today: \(entry.completedCount) of \(entry.totalCount) habits done")
+    }
+}
+
+struct SmallHabitCircle: View {
+    let habit: WidgetHabit
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(habit.isCompleted
+                      ? habitColor(for: habit.colorName)
+                      : Color.secondary.opacity(0.15))
+            if habit.isCompleted {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(.white)
+            } else if let emoji = habit.emoji, !emoji.isEmpty {
+                Text(emoji).font(.system(size: 15))
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .aspectRatio(1, contentMode: .fit)
     }
 }
 
@@ -278,7 +311,7 @@ struct AccessoryRectangularView: View {
     let entry: WidgetEntry
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
                 Image(systemName: entry.isPerfect ? "checkmark.circle.fill" : "chart.bar.fill")
                     .font(.system(size: 11))
@@ -286,21 +319,40 @@ struct AccessoryRectangularView: View {
                     .font(.headline)
                     .minimumScaleFactor(0.8)
             }
-            ForEach(entry.habits.prefix(2), id: \.id) { habit in
-                HStack(spacing: 4) {
-                    Image(systemName: habit.isCompleted ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 10))
-                        .foregroundStyle(habit.isCompleted ? .primary : .secondary)
-                    Text(habit.name)
-                        .font(.caption2)
-                        .foregroundStyle(habit.isCompleted ? .secondary : .primary)
-                        .strikethrough(habit.isCompleted)
-                        .lineLimit(1)
+            HStack(spacing: 6) {
+                ForEach(entry.habits.prefix(5), id: \.id) { habit in
+                    Button(intent: ToggleHabitIntent(habitID: habit.id)) {
+                        AccessoryHabitCircle(habit: habit)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(habit.name), \(habit.isCompleted ? "completed" : "not completed")")
+                    .accessibilityHint("Double tap to toggle")
                 }
             }
         }
         .containerBackground(.clear, for: .widget)
-        .accessibilityLabel("\(entry.completedCount) of \(entry.totalCount) habits done today")
+        .accessibilityElement(children: .contain)
+    }
+}
+
+struct AccessoryHabitCircle: View {
+    let habit: WidgetHabit
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .strokeBorder(
+                    habit.isCompleted ? Color.primary : Color.secondary.opacity(0.5),
+                    lineWidth: 1.5
+                )
+                .frame(width: 22, height: 22)
+            if habit.isCompleted {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 8, weight: .bold))
+            } else if let emoji = habit.emoji, !emoji.isEmpty {
+                Text(emoji).font(.system(size: 11))
+            }
+        }
     }
 }
 

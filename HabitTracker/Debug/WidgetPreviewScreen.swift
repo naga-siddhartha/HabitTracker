@@ -29,6 +29,25 @@ struct WidgetPreviewScreen: View {
         return PreviewEntry(completedCount: 2, totalCount: 6, habits: habits)
     }
 
+    // All-done variant for the right-hand small widget preview.
+    private var doneEntry: PreviewEntry {
+        let habits: [WidgetHabit] = [
+            WidgetHabit(id: "1", name: "Drink Water", emoji: "💧", colorName: "teal",
+                        isCompleted: true, isSkipped: false, completionCount: 7, expectedCount: 7),
+            WidgetHabit(id: "2", name: "Exercise", emoji: "🏃", colorName: "orange",
+                        isCompleted: true, isSkipped: false, completionCount: 1, expectedCount: 1),
+            WidgetHabit(id: "3", name: "Journal", emoji: "📓", colorName: "green",
+                        isCompleted: true, isSkipped: false, completionCount: 1, expectedCount: 1),
+            WidgetHabit(id: "4", name: "Plan Tomorrow", emoji: "📋", colorName: "blue",
+                        isCompleted: true, isSkipped: false, completionCount: 1, expectedCount: 1),
+            WidgetHabit(id: "5", name: "Practice Instrument", emoji: "🎸", colorName: "orange",
+                        isCompleted: true, isSkipped: false, completionCount: 1, expectedCount: 1),
+            WidgetHabit(id: "6", name: "Read a Book", emoji: "📚", colorName: "red",
+                        isCompleted: true, isSkipped: false, completionCount: 1, expectedCount: 1),
+        ]
+        return PreviewEntry(completedCount: 6, totalCount: 6, habits: habits)
+    }
+
     var body: some View {
         ZStack {
             // iOS-style wallpaper gradient
@@ -53,11 +72,11 @@ struct WidgetPreviewScreen: View {
                 .padding(.horizontal, 24)
                 .padding(.bottom, 20)
 
-                // Widget row
+                // Widget row: in-progress on left, all-done on right
                 HStack(alignment: .top, spacing: 16) {
                     PreviewSmallWidget(entry: entry)
                         .frame(width: 160, height: 160)
-                    PreviewSmallWidgetDone(entry: entry)
+                    PreviewSmallWidget(entry: doneEntry)
                         .frame(width: 160, height: 160)
                 }
                 .padding(.horizontal, 24)
@@ -67,6 +86,21 @@ struct WidgetPreviewScreen: View {
                 PreviewMediumWidget(entry: entry)
                     .frame(height: 160)
                     .padding(.horizontal, 24)
+
+                // Lock screen accessory preview
+                VStack(spacing: 8) {
+                    HStack(spacing: 10) {
+                        PreviewAccessoryCircular(entry: entry)
+                            .frame(width: 44, height: 44)
+                        PreviewAccessoryRectangular(entry: entry)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 44)
+                    }
+                    .padding(12)
+                    .background(.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 16))
+                    .padding(.horizontal, 24)
+                }
+                .padding(.top, 16)
 
                 Spacer()
 
@@ -98,68 +132,72 @@ private struct PreviewEntry {
     var isPerfect: Bool { totalCount > 0 && completedCount >= totalCount }
 }
 
-// MARK: - Small widget — in progress
+// MARK: - Small widget (matches SmallWidgetView in the extension)
 
 private struct PreviewSmallWidget: View {
     let entry: PreviewEntry
     private let gold = Color(red: 0.969, green: 0.776, blue: 0.173)
+    private var isPerfect: Bool { entry.completedCount >= entry.totalCount && entry.totalCount > 0 }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 4) {
-                Image(systemName: "circle.dotted")
-                    .foregroundStyle(Color.purple)
-                    .font(.system(size: 14, weight: .semibold))
+                Image(systemName: isPerfect ? "checkmark.circle.fill" : "circle.dotted")
+                    .foregroundStyle(isPerfect ? gold : Color.purple)
+                    .font(.system(size: 12, weight: .semibold))
                 Text("Today")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
+                Spacer()
+                Text("\(entry.completedCount)/\(entry.totalCount)")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(isPerfect ? gold : .primary)
+                    .monospacedDigit()
             }
-            Spacer()
-            (Text("\(entry.completedCount)")
-                .font(.system(size: 40, weight: .bold, design: .rounded))
-             + Text("/\(entry.totalCount)")
-                .font(.system(size: 22, weight: .medium, design: .rounded))
-                .foregroundStyle(.secondary))
-            ProgressView(value: entry.progress)
-                .tint(Color.purple)
-            Text("\(entry.totalCount - entry.completedCount) left")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            let visible = Array(entry.habits.prefix(6))
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3),
+                spacing: 6
+            ) {
+                ForEach(visible, id: \.id) { habit in
+                    PreviewHabitCircle(habit: habit)
+                }
+            }
+            .frame(maxWidth: .infinity)
         }
-        .padding(14)
+        .padding(12)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
     }
 }
 
-// MARK: - Small widget — all done variant
+private struct PreviewHabitCircle: View {
+    let habit: WidgetHabit
 
-private struct PreviewSmallWidgetDone: View {
-    let entry: PreviewEntry
-    private let gold = Color(red: 0.969, green: 0.776, blue: 0.173)
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 4) {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(gold)
-                    .font(.system(size: 14, weight: .semibold))
-                Text("Today")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+        ZStack {
+            Circle()
+                .fill(habit.isCompleted
+                      ? habitColor(habit.colorName)
+                      : Color.secondary.opacity(0.15))
+            if habit.isCompleted {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(.white)
+            } else if let emoji = habit.emoji, !emoji.isEmpty {
+                Text(emoji).font(.system(size: 15))
             }
-            Spacer()
-            (Text("\(entry.totalCount)")
-                .font(.system(size: 40, weight: .bold, design: .rounded))
-                .foregroundStyle(gold)
-             + Text("/\(entry.totalCount)")
-                .font(.system(size: 22, weight: .medium, design: .rounded))
-                .foregroundStyle(.secondary))
-            ProgressView(value: 1.0)
-                .tint(gold)
-            Text("All done!")
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
-        .padding(14)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
+        .frame(maxWidth: .infinity)
+        .aspectRatio(1, contentMode: .fit)
+    }
+
+    private func habitColor(_ name: String) -> Color {
+        switch name {
+        case "red": return .red; case "orange": return .orange; case "yellow": return .yellow
+        case "green": return .green; case "teal": return .teal; case "blue": return .blue
+        case "purple": return .purple; case "pink": return .pink; case "indigo": return .indigo
+        default: return .accentColor
+        }
     }
 }
 
@@ -252,6 +290,69 @@ private struct DockIcon: View {
             .frame(width: 56, height: 56)
             .overlay(Image(systemName: systemName)
                 .font(.system(size: 24)).foregroundStyle(.white))
+    }
+}
+
+// MARK: - Lock screen accessory previews (mirror widget extension views)
+
+private struct PreviewAccessoryCircular: View {
+    let entry: PreviewEntry
+    var body: some View {
+        ZStack {
+            Circle().stroke(Color.white.opacity(0.3), lineWidth: 3)
+            Circle()
+                .trim(from: 0, to: entry.progress)
+                .stroke(Color.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Text("\(entry.completedCount)/\(entry.totalCount)")
+                .font(.system(size: 9, weight: .medium, design: .rounded))
+                .foregroundStyle(.white)
+        }
+    }
+}
+
+private struct PreviewAccessoryRectangular: View {
+    let entry: PreviewEntry
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 4) {
+                Image(systemName: entry.isPerfect ? "checkmark.circle.fill" : "chart.bar.fill")
+                    .font(.system(size: 11))
+                Text(entry.isPerfect ? "All done!" : "\(entry.completedCount)/\(entry.totalCount) habits")
+                    .font(.headline)
+                    .minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(.white)
+            HStack(spacing: 6) {
+                ForEach(entry.habits.prefix(5), id: \.id) { habit in
+                    PreviewAccessoryCircleSmall(habit: habit)
+                }
+            }
+        }
+    }
+
+    private var isPerfect: Bool { entry.completedCount >= entry.totalCount && entry.totalCount > 0 }
+}
+
+private struct PreviewAccessoryCircleSmall: View {
+    let habit: WidgetHabit
+    var body: some View {
+        ZStack {
+            Circle()
+                .strokeBorder(
+                    habit.isCompleted ? Color.white : Color.white.opacity(0.4),
+                    lineWidth: 1.5
+                )
+                .frame(width: 22, height: 22)
+            if habit.isCompleted {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(.white)
+            } else if let emoji = habit.emoji, !emoji.isEmpty {
+                Text(emoji).font(.system(size: 11))
+            }
+        }
     }
 }
 #endif
