@@ -90,6 +90,7 @@ struct DailyHabitRow: View {
     var onSkipWithReason: (() -> Void)? = nil
     var onTapSkipReason: ((String) -> Void)? = nil
 
+    private let config = LayoutConfig.current
     private var isCompleted: Bool { habit.isDone(on: date) }
     private var isSkipped: Bool { habit.isSkipped(on: date) }
     private var isRepeating: Bool { habit.reminderIntervalMinutes > 0 }
@@ -116,49 +117,8 @@ struct DailyHabitRow: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: LayoutConfig.current.spacingL - 2) {
-            Button { onViewDescription?() } label: {
-                HStack(alignment: .center, spacing: LayoutConfig.current.spacingL - 2) {
-                    if let emoji = habit.emoji, !emoji.isEmpty {
-                        Text(emoji).font(.title2).opacity(isCompleted ? 0.5 : 1.0)
-                    } else if let iconName = habit.iconName {
-                        Image(systemName: iconName).foregroundStyle(habit.displayColor).font(.title2)
-                    } else {
-                        Circle().fill(habit.displayColor).frame(width: LayoutConfig.current.iconSizeRow, height: LayoutConfig.current.iconSizeRow)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(habit.name)
-                            .strikethrough(isCompleted)
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(isSkipped ? .secondary : .primary)
-                        if let sub = subtitleText {
-                            if isSkipped, let reason = skipReason, !reason.isEmpty {
-                                Button { onTapSkipReason?(sub) } label: {
-                                    Text(sub)
-                                        .font(.caption).foregroundStyle(.orange)
-                                        .lineLimit(2).truncationMode(.tail)
-                                        .multilineTextAlignment(.leading)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityHint("Double tap to show full reason")
-                            } else {
-                                Text(sub)
-                                    .font(.caption)
-                                    .foregroundStyle(isSkipped ? .orange : .secondary)
-                                    .lineLimit(isSkipped ? 2 : 1)
-                                    .truncationMode(.tail)
-                            }
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            // Completion button: emoji ring for single, count badge for repeating
+        HStack(alignment: .center, spacing: config.spacingM + 6) {
+            // Left: completion circle (same position as ChecklistRow)
             Button {
                 withAnimation(.spring(duration: 0.25, bounce: 0.3)) {
                     if isRepeating {
@@ -171,17 +131,52 @@ struct DailyHabitRow: View {
                 dailyCompletionButton
             }
             .buttonStyle(.plain)
-            .frame(minWidth: LayoutConfig.current.iconSizeButton, minHeight: LayoutConfig.current.iconSizeButton)
+            .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
             .completionHaptic(isDone: isCompleted)
+
+            // Middle: name + subtitle, tap to view details
+            Button { onViewDescription?() } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(habit.name)
+                        .strikethrough(isCompleted)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(isSkipped ? .secondary : .primary)
+                    if let sub = subtitleText {
+                        if isSkipped, let reason = skipReason, !reason.isEmpty {
+                            Button { onTapSkipReason?(sub) } label: {
+                                Text(sub)
+                                    .font(.caption).foregroundStyle(.orange)
+                                    .lineLimit(2).truncationMode(.tail)
+                                    .multilineTextAlignment(.leading)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Double tap to show full reason")
+                        } else {
+                            Text(sub)
+                                .font(.caption)
+                                .foregroundStyle(isSkipped ? .orange : .secondary)
+                                .lineLimit(isSkipped ? 2 : 1)
+                                .truncationMode(.tail)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
-        .padding(.horizontal, LayoutConfig.current.spacingL)
-        .padding(.vertical, LayoutConfig.current.cornerRadiusMedium + 2)
-        .frame(minHeight: LayoutConfig.current.progressRingSize - 16)
+        .padding(.horizontal, config.spacingL)
+        .padding(.vertical, config.spacingL)
+        .frame(minHeight: 44)
         .background(backgroundColor)
-        .clipShape(RoundedRectangle(cornerRadius: LayoutConfig.current.cardCornerRadius))
-        .cardBorder(cornerRadius: LayoutConfig.current.cardCornerRadius)
+        .clipShape(RoundedRectangle(cornerRadius: config.cardCornerRadius))
+        .cardBorder(cornerRadius: config.cardCornerRadius)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(habit.name), \(isSkipped ? "Skipped" : (isCompleted ? "Completed" : "Not completed"))")
+        .accessibilityHint(isRepeating ? "Tap circle to record one completion" : (isCompleted ? "Tap circle to uncheck" : "Tap circle to mark complete"))
         .contextMenu {
             HabitRowActions(
                 onViewDetails: { onViewDescription?() },
@@ -207,48 +202,50 @@ struct DailyHabitRow: View {
 
     @ViewBuilder
     private var dailyCompletionButton: some View {
+        let sz = config.checkboxSize
         if isSkipped {
             Image(systemName: "pause.circle.fill")
-                .font(.title2)
+                .font(.system(size: sz * 0.9))
                 .foregroundStyle(.orange)
+                .frame(width: sz, height: sz)
         } else if isRepeating {
-            // Emoji with count ring for repeating habits
             VStack(spacing: 3) {
                 ZStack {
                     Circle()
                         .stroke(count > 0 ? habit.displayColor : Color.secondary.opacity(0.25), lineWidth: 2)
-                        .frame(width: 32, height: 32)
+                        .frame(width: sz, height: sz)
                     if let emoji = habit.emoji, !emoji.isEmpty {
                         Text(emoji)
-                            .font(.system(size: 16))
+                            .font(.system(size: sz * 0.55))
                             .opacity(count > 0 ? 1.0 : 0.3)
                     } else {
                         Image(systemName: count > 0 ? "checkmark" : "circle")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.system(size: sz * 0.38, weight: .bold))
                             .foregroundStyle(count > 0 ? habit.displayColor : .secondary)
                     }
                 }
                 Text("\(count)/\(expected)")
-                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .foregroundStyle(count > 0 ? habit.displayColor : .secondary)
                     .monospacedDigit()
             }
             .animation(.spring(duration: 0.25), value: count)
         } else {
-            // Single-completion: emoji or checkmark
             ZStack {
                 Circle()
                     .stroke(isCompleted ? habit.displayColor : Color.secondary.opacity(0.25), lineWidth: 2)
-                    .frame(width: 32, height: 32)
+                    .frame(width: sz, height: sz)
                 if let emoji = habit.emoji, !emoji.isEmpty {
                     Text(emoji)
-                        .font(.system(size: 16))
+                        .font(.system(size: sz * 0.55))
                         .opacity(isCompleted ? 1.0 : 0.3)
-                } else {
-                    if isCompleted {
-                        Circle().fill(habit.displayColor).frame(width: 32, height: 32)
-                        Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
-                    }
+                        .scaleEffect(isCompleted ? 1.0 : 0.85)
+                        .animation(.spring(duration: 0.25, bounce: 0.4), value: isCompleted)
+                } else if isCompleted {
+                    Circle().fill(habit.displayColor).frame(width: sz, height: sz)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: sz * 0.38, weight: .bold))
+                        .foregroundStyle(.white)
                 }
             }
             .contentTransition(.symbolEffect(.replace))
