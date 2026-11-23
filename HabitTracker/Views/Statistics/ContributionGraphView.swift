@@ -82,6 +82,7 @@ struct ContributionGraphView: View {
                 graphContent
                     .padding(.horizontal, LayoutConfig.current.horizontalPadding)
             }
+            .defaultScrollAnchor(.trailing)
             #endif
             
             // Legend

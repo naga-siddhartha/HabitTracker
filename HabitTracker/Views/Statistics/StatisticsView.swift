@@ -39,7 +39,7 @@ struct StatisticsView: View {
                         Text("Activity")
                             .font(.headline)
                             .padding(.horizontal, config.horizontalPadding)
-                        ContributionGraphView(weeks: 26)
+                        ContributionGraphView(weeks: 53)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     
