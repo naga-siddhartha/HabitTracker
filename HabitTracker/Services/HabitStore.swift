@@ -337,11 +337,21 @@ final class HabitStore {
         guard performsSideEffects else { return }
         let ids = WidgetDataStore.readAndClearPendingToggles()
         guard !ids.isEmpty else { return }
+        applyPendingToggles(ids)
+    }
+
+    /// Apply a list of habit-id strings as widget taps: increment for repeating habits, toggle for the rest.
+    /// Extracted so unit tests can call it without going through WidgetDataStore.
+    func applyPendingToggles(_ ids: [String]) {
         let today = Date.now
         let habits = fetchHabits().filter { !$0.isArchived }
         for idString in ids {
             guard let habit = habits.first(where: { $0.id.uuidString == idString }) else { continue }
-            toggleCompletion(for: habit, on: today)
+            if habit.reminderIntervalMinutes > 0 {
+                incrementCompletion(for: habit, on: today)
+            } else {
+                toggleCompletion(for: habit, on: today)
+            }
         }
     }
 }

@@ -19,13 +19,29 @@ struct ToggleHabitIntent: AppIntent {
         var habits = WidgetDataStore.readHabits()
         if let idx = habits.firstIndex(where: { $0.id == habitID }) {
             let h = habits[idx]
+            let newCount: Int
+            let newCompleted: Bool
+            if h.expectedCount > 1 {
+                // Repeating habit: one tap = one check-in, wraps back to 0 at the goal.
+                if h.completionCount >= h.expectedCount {
+                    newCount = 0
+                    newCompleted = false
+                } else {
+                    newCount = h.completionCount + 1
+                    newCompleted = true
+                }
+            } else {
+                newCompleted = !h.isCompleted
+                newCount = newCompleted ? 1 : 0
+            }
             habits[idx] = WidgetHabit(
                 id: h.id, name: h.name, emoji: h.emoji, colorName: h.colorName,
-                isCompleted: !h.isCompleted, isSkipped: h.isSkipped,
-                completionCount: h.isCompleted ? 0 : 1,
-                expectedCount: h.expectedCount
+                isCompleted: newCompleted, isSkipped: h.isSkipped,
+                completionCount: newCount, expectedCount: h.expectedCount
             )
             WidgetDataStore.writeHabits(habits)
+            let completed = habits.filter { $0.isCompleted }.count
+            WidgetDataStore.write(completedCount: completed, totalCount: habits.count)
         }
         WidgetCenter.shared.reloadAllTimelines()
         return .result()

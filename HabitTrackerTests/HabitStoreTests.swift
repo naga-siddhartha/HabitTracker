@@ -122,6 +122,44 @@ final class HabitStoreTests: XCTestCase {
         XCTAssertEqual(store.mergeDuplicates(), 0)
         XCTAssertEqual(store.fetchHabits().count, 2)
     }
+
+    // MARK: Widget pending toggles
+
+    func testPendingTogglesSingleCountTogglesCompletion() {
+        let habit = add("Read")
+        store.applyPendingToggles([habit.id.uuidString])
+        XCTAssertTrue(habit.isCompleted(on: .now))
+        store.applyPendingToggles([habit.id.uuidString])
+        XCTAssertFalse(habit.isCompleted(on: .now))
+    }
+
+    func testPendingTogglesRepeatingHabitIncrementsCount() {
+        let habit = add("Water", intervalMinutes: 240)
+        let expected = habit.expectedCompletions(on: .now)
+        XCTAssertGreaterThan(expected, 1)
+
+        store.applyPendingToggles([habit.id.uuidString])
+        XCTAssertEqual(habit.completionCount(on: .now), 1)
+
+        store.applyPendingToggles([habit.id.uuidString])
+        XCTAssertEqual(habit.completionCount(on: .now), 2)
+    }
+
+    func testPendingTogglesRepeatingHabitWrapsAtGoal() {
+        let habit = add("Water", intervalMinutes: 240)
+        let expected = habit.expectedCompletions(on: .now)
+        for _ in 0..<expected { store.incrementCompletion(for: habit, on: .now) }
+        XCTAssertTrue(habit.isDone(on: .now))
+
+        store.applyPendingToggles([habit.id.uuidString])
+        XCTAssertEqual(habit.completionCount(on: .now), 0, "wraps back to 0 at the goal")
+    }
+
+    func testPendingTogglesUnknownIdIsIgnored() {
+        let habit = add("Read")
+        store.applyPendingToggles(["00000000-0000-0000-0000-000000000000"])
+        XCTAssertFalse(habit.isCompleted(on: .now))
+    }
 }
 
 @MainActor
