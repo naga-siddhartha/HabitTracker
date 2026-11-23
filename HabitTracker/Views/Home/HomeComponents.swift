@@ -73,12 +73,16 @@ struct ChecklistRow: View {
     private var isSkipped: Bool { habit.isSkipped(on: date) }
     private var skipReason: String? { habit.entry(for: date)?.skipReason }
 
-    private var timeLabel: String {
+    private var timeLabel: String? {
         if habit.reminderIntervalMinutes > 0 { return intervalLabel }
         if let first = habit.reminderTimes.first {
             return first.formatted(date: .omitted, time: .shortened)
         }
-        return "All day"
+        if habit.frequency == .weekly, !habit.activeDays.isEmpty {
+            let sorted = habit.activeDays.sorted { $0.rawValue < $1.rawValue }
+            return sorted.map(\.shortName).joined(separator: ", ")
+        }
+        return nil
     }
 
     private var intervalLabel: String {
@@ -308,7 +312,7 @@ struct ChecklistRow: View {
         .animation(.spring(duration: 0.25), value: isSkipped)
     }
 
-    private var skipReasonDisplayText: String {
+    private var skipReasonDisplayText: String? {
         guard isSkipped else { return timeLabel }
         return skipReason.flatMap { $0.isEmpty ? nil : "Skipped · \($0)" } ?? "Skipped"
     }
@@ -320,12 +324,13 @@ struct ChecklistRow: View {
                 .foregroundStyle(isCompleted || isSkipped ? .secondary : .primary)
                 .strikethrough(isCompleted)
             if isSkipped {
+                let skipText = skipReasonDisplayText ?? "Skipped"
                 Group {
                     if skipReason != nil, !(skipReason?.isEmpty ?? true) {
                         Button {
-                            onTapSkipReason?(skipReasonDisplayText)
+                            onTapSkipReason?(skipText)
                         } label: {
-                            Text(skipReasonDisplayText)
+                            Text(skipText)
                                 .font(.footnote)
                                 .foregroundStyle(.orange)
                                 .lineLimit(2)
@@ -336,16 +341,16 @@ struct ChecklistRow: View {
                         .buttonStyle(.plain)
                         .accessibilityHint("Double tap to show full reason")
                     } else {
-                        Text(skipReasonDisplayText)
+                        Text(skipText)
                             .font(.footnote)
                             .foregroundStyle(.orange)
                             .lineLimit(2)
                             .truncationMode(.tail)
                     }
                 }
-            } else {
+            } else if let sub = skipReasonDisplayText {
                 HStack(spacing: 4) {
-                    Text(skipReasonDisplayText)
+                    Text(sub)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -357,6 +362,8 @@ struct ChecklistRow: View {
                         TallyMarks(count: streak.currentStreak, lineHeight: 13)
                     }
                 }
+            } else if isCompleted, let streak = habit.streakIfStarted, streak.currentStreak > 0 {
+                TallyMarks(count: streak.currentStreak, lineHeight: 13)
             }
             if let window = windowLabel {
                 Text(window)

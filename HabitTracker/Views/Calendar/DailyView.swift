@@ -97,7 +97,7 @@ struct DailyHabitRow: View {
     private var expected: Int { habit.expectedCompletions(on: date) }
     private var skipReason: String? { habit.entry(for: date)?.skipReason }
 
-    private var subtitleText: String {
+    private var subtitleText: String? {
         if isSkipped {
             if let reason = skipReason, !reason.isEmpty { return "Skipped · \(reason)" }
             return "Skipped"
@@ -105,7 +105,14 @@ struct DailyHabitRow: View {
         if isRepeating {
             if let schedule = habit.scheduleDescription { return schedule }
         }
-        return habit.reminderTimes.isEmpty ? "All day" : (habit.reminderTimes.first!.formatted(date: .omitted, time: .shortened))
+        if let first = habit.reminderTimes.first {
+            return first.formatted(date: .omitted, time: .shortened)
+        }
+        if habit.frequency == .weekly, !habit.activeDays.isEmpty {
+            let sorted = habit.activeDays.sorted { $0.rawValue < $1.rawValue }
+            return sorted.map(\.shortName).joined(separator: ", ")
+        }
+        return nil
     }
 
     var body: some View {
@@ -124,10 +131,10 @@ struct DailyHabitRow: View {
                             .strikethrough(isCompleted)
                             .font(.body.weight(.medium))
                             .foregroundStyle(isSkipped ? .secondary : .primary)
-                        Group {
+                        if let sub = subtitleText {
                             if isSkipped, let reason = skipReason, !reason.isEmpty {
-                                Button { onTapSkipReason?(subtitleText) } label: {
-                                    Text(subtitleText)
+                                Button { onTapSkipReason?(sub) } label: {
+                                    Text(sub)
                                         .font(.caption).foregroundStyle(.orange)
                                         .lineLimit(2).truncationMode(.tail)
                                         .multilineTextAlignment(.leading)
@@ -136,7 +143,7 @@ struct DailyHabitRow: View {
                                 .buttonStyle(.plain)
                                 .accessibilityHint("Double tap to show full reason")
                             } else {
-                                Text(subtitleText)
+                                Text(sub)
                                     .font(.caption)
                                     .foregroundStyle(isSkipped ? .orange : .secondary)
                                     .lineLimit(isSkipped ? 2 : 1)

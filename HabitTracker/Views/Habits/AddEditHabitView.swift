@@ -89,8 +89,7 @@ struct AddEditHabitView: View {
         #endif
 
         Section("Appearance") {
-            emojiRow
-            colorRow
+            appearanceRow
         }
         #if os(macOS)
         .padding(.bottom, LayoutConfig.current.formSectionSpacing)

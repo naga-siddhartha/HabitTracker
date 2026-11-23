@@ -65,25 +65,24 @@ extension AddEditHabitView {
 
     // MARK: - Emoji
 
-    /// Form row previewing the emoji on the habit's color.
-    var emojiRow: some View {
-        Button {
-            Task { @MainActor in showingEmojiPickerSheet = true }
-        } label: {
-            HStack {
-                Text("Emoji")
-                Spacer()
+    /// Combined emoji + color row: tappable emoji circle on the left, color swatches on the right.
+    var appearanceRow: some View {
+        HStack(alignment: .center, spacing: 14) {
+            Button {
+                Task { @MainActor in showingEmojiPickerSheet = true }
+            } label: {
                 Text(resolvedEmoji)
-                    .font(.title3)
-                    .frame(width: 40, height: 40)
+                    .font(.title2)
+                    .frame(width: 52, height: 52)
                     .background(currentDisplayColor.opacity(0.18), in: Circle())
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tertiary)
+                    .overlay(Circle().strokeBorder(currentDisplayColor.opacity(0.35), lineWidth: 1.5))
             }
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityLabel("Change emoji")
+
+            colorRow
         }
-        .buttonStyle(.plain)
+        .padding(.vertical, 2)
     }
 
     @ViewBuilder
