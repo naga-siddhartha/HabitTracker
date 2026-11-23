@@ -179,23 +179,24 @@ struct DailyHabitRow: View {
         .accessibilityHint(isRepeating ? "Tap circle to record one completion" : (isCompleted ? "Tap circle to uncheck" : "Tap circle to mark complete"))
         .contextMenu {
             HabitRowActions(
-                onViewDetails: { onViewDescription?() },
-                onEdit: { onEdit?() },
-                onDelete: { onDelete?() },
+                onToggle: {
+                    withAnimation(.spring(duration: 0.25)) {
+                        if isRepeating {
+                            isCompleted
+                                ? HabitStore.shared.resetCompletion(for: habit, on: date)
+                                : HabitStore.shared.markAllComplete(for: habit, on: date)
+                        } else {
+                            HabitStore.shared.toggleCompletion(for: habit, on: date)
+                        }
+                    }
+                },
+                isCompletedOnDate: isCompleted,
                 showSkipUnskip: true,
                 isSkippedOnDate: isSkipped,
                 onUnskip: onUnskip,
                 onSkipWithReason: onSkipWithReason,
-                onMarkAllComplete: isRepeating && !isCompleted ? {
-                    withAnimation(.spring(duration: 0.25)) {
-                        HabitStore.shared.markAllComplete(for: habit, on: date)
-                    }
-                } : nil,
-                onResetCompletion: isRepeating && count > 0 ? {
-                    withAnimation(.spring(duration: 0.25)) {
-                        HabitStore.shared.resetCompletion(for: habit, on: date)
-                    }
-                } : nil
+                onEdit: { onEdit?() },
+                onDelete: { onDelete?() }
             )
         }
     }

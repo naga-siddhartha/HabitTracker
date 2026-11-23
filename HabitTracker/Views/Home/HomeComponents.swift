@@ -139,23 +139,24 @@ struct ChecklistRow: View {
             .buttonStyle(.plain)
             Menu {
                 HabitRowActions(
-                    onViewDetails: { onViewDescription?() },
-                    onEdit: onEdit,
-                    onDelete: onDelete,
+                    onToggle: {
+                        withAnimation(.spring(duration: 0.25)) {
+                            if isRepeating {
+                                isCompleted
+                                    ? HabitStore.shared.resetCompletion(for: habit, on: date)
+                                    : HabitStore.shared.markAllComplete(for: habit, on: date)
+                            } else {
+                                HabitStore.shared.toggleCompletion(for: habit, on: date)
+                            }
+                        }
+                    },
+                    isCompletedOnDate: isCompleted,
                     showSkipUnskip: true,
                     isSkippedOnDate: isSkipped,
                     onUnskip: onUnskip,
                     onSkipWithReason: onSkipWithReason,
-                    onMarkAllComplete: isRepeating && !isCompleted ? {
-                        withAnimation(.spring(duration: 0.25)) {
-                            HabitStore.shared.markAllComplete(for: habit, on: date)
-                        }
-                    } : nil,
-                    onResetCompletion: isRepeating && count > 0 ? {
-                        withAnimation(.spring(duration: 0.25)) {
-                            HabitStore.shared.resetCompletion(for: habit, on: date)
-                        }
-                    } : nil
+                    onEdit: onEdit,
+                    onDelete: onDelete
                 )
             } label: {
                 Image(systemName: "ellipsis.circle")
@@ -172,26 +173,27 @@ struct ChecklistRow: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(habit.name), \(isSkipped ? "Skipped" : (isCompleted ? "Completed" : "Not completed"))")
-        .accessibilityHint(isRepeating ? "Tap to record one completion, or use menu to mark all or reset" : (isCompleted ? "Double tap to uncheck" : "Double tap to mark complete"))
+        .accessibilityHint(isRepeating ? "Tap to record one completion" : (isCompleted ? "Double tap to uncheck" : "Double tap to mark complete"))
         .contextMenu {
             HabitRowActions(
-                onViewDetails: { onViewDescription?() },
-                onEdit: onEdit,
-                onDelete: onDelete,
+                onToggle: {
+                    withAnimation(.spring(duration: 0.25)) {
+                        if isRepeating {
+                            isCompleted
+                                ? HabitStore.shared.resetCompletion(for: habit, on: date)
+                                : HabitStore.shared.markAllComplete(for: habit, on: date)
+                        } else {
+                            HabitStore.shared.toggleCompletion(for: habit, on: date)
+                        }
+                    }
+                },
+                isCompletedOnDate: isCompleted,
                 showSkipUnskip: true,
                 isSkippedOnDate: isSkipped,
                 onUnskip: onUnskip,
                 onSkipWithReason: onSkipWithReason,
-                onMarkAllComplete: isRepeating && !isCompleted ? {
-                    withAnimation(.spring(duration: 0.25)) {
-                        HabitStore.shared.markAllComplete(for: habit, on: date)
-                    }
-                } : nil,
-                onResetCompletion: isRepeating && count > 0 ? {
-                    withAnimation(.spring(duration: 0.25)) {
-                        HabitStore.shared.resetCompletion(for: habit, on: date)
-                    }
-                } : nil
+                onEdit: onEdit,
+                onDelete: onDelete
             )
         }
         // Active on iOS/macOS 27+, where Home's scroll view is a swipe actions container.
@@ -476,11 +478,7 @@ struct ScheduledRow: View {
             }
             .buttonStyle(.plain)
             Menu {
-                HabitRowActions(
-                    onViewDetails: { onViewDescription?() },
-                    onEdit: onEdit,
-                    onDelete: onDelete
-                )
+                HabitRowActions(onEdit: onEdit, onDelete: onDelete)
             } label: {
                 Image(systemName: "ellipsis.circle")
                     .font(.system(size: config.iconSizeRow + 2))
@@ -495,11 +493,7 @@ struct ScheduledRow: View {
         .clipShape(RoundedRectangle(cornerRadius: config.cardCornerRadius))
         .contentShape(Rectangle())
         .contextMenu {
-            HabitRowActions(
-                onViewDetails: { onViewDescription?() },
-                onEdit: onEdit,
-                onDelete: onDelete
-            )
+            HabitRowActions(onEdit: onEdit, onDelete: onDelete)
         }
     }
 }

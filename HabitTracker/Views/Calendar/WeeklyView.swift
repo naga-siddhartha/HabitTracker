@@ -168,7 +168,6 @@ struct WeeklyHabitRow: View {
         .contentShape(Rectangle())
         .contextMenu {
             HabitRowActions(
-                onViewDetails: { onViewDescription?() },
                 onEdit: { onEdit?() },
                 onDelete: { onDelete?() }
             )
@@ -241,20 +240,22 @@ private struct DayDot: View {
         .contextMenu {
             if isActive {
                 HabitRowActions(
+                    onToggle: {
+                        withAnimation(.snappy(duration: 0.3)) {
+                            if isRepeating {
+                                isCompleted
+                                    ? HabitStore.shared.resetCompletion(for: habit, on: date)
+                                    : HabitStore.shared.markAllComplete(for: habit, on: date)
+                            } else {
+                                HabitStore.shared.toggleCompletion(for: habit, on: date)
+                            }
+                        }
+                    },
+                    isCompletedOnDate: isCompleted,
                     showSkipUnskip: true,
                     isSkippedOnDate: isSkipped,
                     onUnskip: onUnskip,
-                    onSkipWithReason: onSkipWithReason,
-                    onMarkAllComplete: isRepeating && !isCompleted ? {
-                        withAnimation(.snappy(duration: 0.3)) {
-                            HabitStore.shared.markAllComplete(for: habit, on: date)
-                        }
-                    } : nil,
-                    onResetCompletion: isRepeating && count > 0 ? {
-                        withAnimation(.snappy(duration: 0.3)) {
-                            HabitStore.shared.resetCompletion(for: habit, on: date)
-                        }
-                    } : nil
+                    onSkipWithReason: onSkipWithReason
                 )
             }
         }

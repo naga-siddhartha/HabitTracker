@@ -175,6 +175,9 @@ struct StreakLabel: View {
 struct HabitDetailsSheetView: View {
     @Bindable var habit: Habit
     var onDismiss: () -> Void = {}
+    var onEdit: (() -> Void)? = nil
+    var onDelete: (() -> Void)? = nil
+    @State private var showingDeleteAlert = false
     private let config = LayoutConfig.current
 
     var body: some View {
@@ -239,19 +242,6 @@ struct HabitDetailsSheetView: View {
                             }
                         }
                     }
-                    let completedToday = habit.completionCount(on: Date.now)
-                    sectionCard(title: "Today", systemImage: "checkmark.circle") {
-                        VStack(alignment: .leading, spacing: config.spacingS) {
-                            if habit.reminderIntervalMinutes > 0 {
-                                Text("Completed \(completedToday) of \(habit.expectedCompletions(on: Date.now)) times")
-                                    .font(.body.weight(.medium))
-                            } else {
-                                Text(completedToday > 0 ? "Completed once" : "Not completed yet")
-                                    .font(.body.weight(.medium))
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
                     if let streak = habit.streakIfStarted {
                         sectionCard(title: "Streaks", systemImage: "bolt.fill") {
                             VStack(spacing: config.spacingL) {
@@ -288,6 +278,11 @@ struct HabitDetailsSheetView: View {
                             }
                         }
                     }
+                    sectionCard(title: "Activity", systemImage: "chart.bar.fill") {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            ContributionGraphView(habit: habit, weeks: 26)
+                        }
+                    }
                 }
                 .padding(config.spacingXL)
             }
@@ -298,6 +293,25 @@ struct HabitDetailsSheetView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done", action: onDismiss)
                 }
+                ToolbarItemGroup(placement: .primaryAction) {
+                    if let edit = onEdit {
+                        Button("Edit", action: edit)
+                    }
+                    if onDelete != nil {
+                        Button(role: .destructive) { showingDeleteAlert = true } label: {
+                            Image(systemName: "trash")
+                        }
+                    }
+                }
+            }
+            .alert("Delete \"\(habit.name)\"?", isPresented: $showingDeleteAlert) {
+                Button("Cancel", role: .cancel) {}
+                Button("Delete", role: .destructive) {
+                    onDelete?()
+                    onDismiss()
+                }
+            } message: {
+                Text("All history for this habit will be deleted.")
             }
         }
     }
@@ -373,7 +387,17 @@ extension View {
     func habitSheets(details: Binding<Habit?>, editing: Binding<Habit?>) -> some View {
         self
             .sheet(item: details) { habit in
-                HabitDetailsSheetView(habit: habit) { details.wrappedValue = nil }
+                HabitDetailsSheetView(
+                    habit: habit,
+                    onDismiss: { details.wrappedValue = nil },
+                    onEdit: {
+                        details.wrappedValue = nil
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                            editing.wrappedValue = habit
+                        }
+                    },
+                    onDelete: { HabitStore.shared.deleteHabit(habit) }
+                )
             }
             .sheet(item: editing) { habit in
                 AddEditHabitView(habit: habit)
@@ -505,42 +529,31 @@ struct SkipReasonSheetView: View {
 // MARK: - Habit Row Actions (shared Menu / contextMenu content)
 
 struct HabitRowActions: View {
-    var onViewDetails: (() -> Void)? = nil
-    var onEdit: (() -> Void)? = nil
-    var onDelete: (() -> Void)? = nil
+    var onToggle: (() -> Void)? = nil
+    var isCompletedOnDate: Bool = false
     var showSkipUnskip: Bool = false
     var isSkippedOnDate: Bool = false
     var onUnskip: (() -> Void)? = nil
     var onSkipWithReason: (() -> Void)? = nil
-    /// For repeating (interval) habits: mark all expected completions done at once.
-    var onMarkAllComplete: (() -> Void)? = nil
-    /// For repeating habits: reset completion count back to zero.
-    var onResetCompletion: (() -> Void)? = nil
+    var onEdit: (() -> Void)? = nil
+    var onDelete: (() -> Void)? = nil
 
     var body: some View {
-        if onViewDetails != nil {
-            Button(action: { onViewDetails?() }) { Label("View details", systemImage: "doc.text") }
-            Divider()
-        }
-        if let markAll = onMarkAllComplete {
-            Button(action: markAll) { Label("Mark all complete", systemImage: "checkmark.circle.fill") }
-        }
-        if let reset = onResetCompletion {
-            Button(action: reset) { Label("Reset progress", systemImage: "arrow.counterclockwise") }
-            Divider()
+        if let toggle = onToggle {
+            Button(action: toggle) {
+                Label(isCompletedOnDate ? "Mark as not done" : "Mark as done",
+                      systemImage: isCompletedOnDate ? "circle" : "checkmark.circle.fill")
+            }
         }
         if showSkipUnskip {
             if isSkippedOnDate {
-                Button(action: { onUnskip?() }) { Label("Unskip day", systemImage: "arrow.uturn.backward") }
-                Divider()
+                Button(action: { onUnskip?() }) { Label("Unskip today", systemImage: "arrow.uturn.backward") }
             } else if onSkipWithReason != nil {
-                Button(action: { onSkipWithReason?() }) { Label("Skip day", systemImage: "pause.circle") }
-                Divider()
+                Button(action: { onSkipWithReason?() }) { Label("Skip today", systemImage: "pause.circle") }
             }
         }
         if onEdit != nil {
             Button(action: { onEdit?() }) { Label("Edit", systemImage: "pencil") }
-            Divider()
         }
         if onDelete != nil {
             Button(role: .destructive, action: { onDelete?() }) { Label("Delete", systemImage: "trash") }
