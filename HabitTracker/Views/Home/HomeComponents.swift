@@ -361,11 +361,11 @@ struct ChecklistRow: View {
                         Text("·")
                             .font(.footnote)
                             .foregroundStyle(.tertiary)
-                        TallyMarks(count: streak.currentStreak, lineHeight: 13)
+                        StreakLabel(days: streak.currentStreak)
                     }
                 }
             } else if isCompleted, let streak = habit.streakIfStarted, streak.currentStreak > 0 {
-                TallyMarks(count: streak.currentStreak, lineHeight: 13)
+                StreakLabel(days: streak.currentStreak)
             }
             if let window = windowLabel {
                 Text(window)

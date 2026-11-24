@@ -160,12 +160,17 @@ struct TallyMarks: View {
 
 // MARK: - Streak Label
 
-/// Wraps TallyMarks for inline streak display.
+/// Tally marks + a compact day count so the visual is unambiguous.
 struct StreakLabel: View {
     let days: Int
 
     var body: some View {
-        TallyMarks(count: days)
+        HStack(spacing: 5) {
+            TallyMarks(count: days)
+            Text("\(days)d")
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+        }
     }
 }
 
