@@ -395,16 +395,34 @@ struct AccessoryInlineView: View {
     }
 }
 
+// MARK: - Entry view (reads widgetFamily as a View, not as a Widget)
+
+/// WidgetKit injects @Environment(\.widgetFamily) into Views, not into Widget structs.
+/// Reading it on the Widget struct always yields the default (.systemSmall), causing the
+/// wrong layout to render. This View reads the value correctly at render time.
+struct WidgetEntryView: View {
+    let entry: WidgetEntry
+    @Environment(\.widgetFamily) private var widgetFamily
+
+    var body: some View {
+        switch widgetFamily {
+        case .systemMedium:        MediumWidgetView(entry: entry)
+        case .accessoryCircular:   AccessoryCircularView(entry: entry)
+        case .accessoryRectangular: AccessoryRectangularView(entry: entry)
+        case .accessoryInline:     AccessoryInlineView(entry: entry)
+        default:                   SmallWidgetView(entry: entry)
+        }
+    }
+}
+
 // MARK: - Widget
 
 struct HabitTrackerWidgetExtension: Widget {
     let kind = "HabitTrackerWidgetExtension"
 
-    @Environment(\.widgetFamily) private var widgetFamily
-
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: HabitTimelineProvider()) { entry in
-            widgetView(for: entry)
+            WidgetEntryView(entry: entry)
         }
         .configurationDisplayName("Habit: Grab It")
         .description("Today's habit progress at a glance.")
@@ -413,16 +431,5 @@ struct HabitTrackerWidgetExtension: Widget {
             .accessoryCircular, .accessoryRectangular, .accessoryInline
         ])
         .contentMarginsDisabled()
-    }
-
-    @ViewBuilder
-    private func widgetView(for entry: WidgetEntry) -> some View {
-        switch widgetFamily {
-        case .systemMedium: MediumWidgetView(entry: entry)
-        case .accessoryCircular: AccessoryCircularView(entry: entry)
-        case .accessoryRectangular: AccessoryRectangularView(entry: entry)
-        case .accessoryInline: AccessoryInlineView(entry: entry)
-        default: SmallWidgetView(entry: entry)
-        }
     }
 }
