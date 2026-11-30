@@ -250,6 +250,70 @@ struct MediumWidgetView: View {
     }
 }
 
+// MARK: - Large widget view
+
+struct LargeWidgetView: View {
+    let entry: WidgetEntry
+
+    private var visibleHabits: [WidgetHabit] {
+        Array(entry.habits.prefix(8))
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Today")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                (Text("\(entry.completedCount)")
+                    .font(.system(size: 36, weight: .bold, design: .rounded))
+                    .foregroundStyle(entry.isPerfect ? goldColor : .primary)
+                 + Text("/\(entry.totalCount)")
+                    .font(.system(size: 20, weight: .medium, design: .rounded))
+                    .foregroundStyle(.secondary))
+                ProgressView(value: entry.progress)
+                    .tint(entry.isPerfect ? goldColor : .accentColor)
+                    .frame(maxWidth: 80)
+            }
+            .frame(maxWidth: 90)
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: 0) {
+                if visibleHabits.isEmpty {
+                    Text("Add habits in the app")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 8)
+                } else {
+                    ForEach(visibleHabits, id: \.id) { habit in
+                        Button(intent: ToggleHabitIntent(habitID: habit.id)) {
+                            HabitRowView(habit: habit, size: .init(rowCount: visibleHabits.count))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("\(habit.name), \(habit.isCompleted ? "completed" : "not completed")")
+                        .accessibilityHint("Double tap to toggle")
+                        if habit.id != visibleHabits.last?.id {
+                            Divider().padding(.leading, HabitRowView.Size(rowCount: visibleHabits.count).circle + 10)
+                        }
+                    }
+                }
+                if entry.habits.count > 8 {
+                    Text("+\(entry.habits.count - 8) more")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .padding(.top, 2)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        }
+        .padding()
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .containerBackground(.fill.tertiary, for: .widget)
+    }
+}
+
 struct HabitRowView: View {
     /// Fewer habits get bigger rows, so a widget with two habits isn't mostly empty.
     struct Size {
@@ -260,9 +324,11 @@ struct HabitRowView: View {
 
         init(rowCount: Int) {
             switch rowCount {
-            case ...2: circle = 32; emoji = 18; font = .body; padding = 8
-            case 3:    circle = 28; emoji = 16; font = .callout; padding = 6
-            default:   circle = 24; emoji = 14; font = .subheadline; padding = 4
+            case ...2:  circle = 32; emoji = 18; font = .body; padding = 8
+            case 3:     circle = 28; emoji = 16; font = .callout; padding = 6
+            case 4:     circle = 24; emoji = 14; font = .subheadline; padding = 4
+            case 5...6: circle = 22; emoji = 13; font = .caption; padding = 3
+            default:    circle = 20; emoji = 12; font = .caption2; padding = 2
             }
         }
     }
@@ -406,11 +472,12 @@ struct WidgetEntryView: View {
 
     var body: some View {
         switch widgetFamily {
-        case .systemMedium:        MediumWidgetView(entry: entry)
-        case .accessoryCircular:   AccessoryCircularView(entry: entry)
+        case .systemMedium:         MediumWidgetView(entry: entry)
+        case .systemLarge:          LargeWidgetView(entry: entry)
+        case .accessoryCircular:    AccessoryCircularView(entry: entry)
         case .accessoryRectangular: AccessoryRectangularView(entry: entry)
-        case .accessoryInline:     AccessoryInlineView(entry: entry)
-        default:                   SmallWidgetView(entry: entry)
+        case .accessoryInline:      AccessoryInlineView(entry: entry)
+        default:                    SmallWidgetView(entry: entry)
         }
     }
 }
@@ -427,7 +494,7 @@ struct HabitTrackerWidgetExtension: Widget {
         .configurationDisplayName("Habit: Grab It")
         .description("Today's habit progress at a glance.")
         .supportedFamilies([
-            .systemSmall, .systemMedium,
+            .systemSmall, .systemMedium, .systemLarge,
             .accessoryCircular, .accessoryRectangular, .accessoryInline
         ])
         .contentMarginsDisabled()
