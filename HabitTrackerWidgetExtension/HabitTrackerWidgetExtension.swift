@@ -163,20 +163,24 @@ struct SmallHabitCircle: View {
     let habit: WidgetHabit
 
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(habit.isCompleted
-                      ? habitColor(for: habit.colorName)
-                      : Color.secondary.opacity(0.15))
-            if habit.isCompleted {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.white)
-            } else if let emoji = habit.emoji, !emoji.isEmpty {
-                Text(emoji).font(.system(size: 15))
+        GeometryReader { geo in
+            // Symbols scale with the circle, so they stay readable at any widget size.
+            let side = min(geo.size.width, geo.size.height)
+            ZStack {
+                Circle()
+                    .fill(habit.isCompleted
+                          ? habitColor(for: habit.colorName)
+                          : Color.secondary.opacity(0.15))
+                if habit.isCompleted {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: side * 0.4, weight: .bold))
+                        .foregroundStyle(.white)
+                } else if let emoji = habit.emoji, !emoji.isEmpty {
+                    Text(emoji).font(.system(size: side * 0.52))
+                }
             }
+            .frame(width: geo.size.width, height: geo.size.height)
         }
-        .frame(maxWidth: .infinity)
         .aspectRatio(1, contentMode: .fit)
     }
 }
@@ -220,13 +224,13 @@ struct MediumWidgetView: View {
                 } else {
                     ForEach(visibleHabits, id: \.id) { habit in
                         Button(intent: ToggleHabitIntent(habitID: habit.id)) {
-                            HabitRowView(habit: habit)
+                            HabitRowView(habit: habit, size: .init(rowCount: visibleHabits.count))
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("\(habit.name), \(habit.isCompleted ? "completed" : "not completed")")
                         .accessibilityHint("Double tap to toggle")
                         if habit.id != visibleHabits.last?.id {
-                            Divider().padding(.leading, 28)
+                            Divider().padding(.leading, HabitRowView.Size(rowCount: visibleHabits.count).circle + 10)
                         }
                     }
                 }
@@ -237,37 +241,58 @@ struct MediumWidgetView: View {
                         .padding(.top, 2)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
         .padding()
+        // Follow the user's text size, but stop before rows stop fitting.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .containerBackground(.fill.tertiary, for: .widget)
     }
 }
 
 struct HabitRowView: View {
+    /// Fewer habits get bigger rows, so a widget with two habits isn't mostly empty.
+    struct Size {
+        let circle: CGFloat
+        let emoji: CGFloat
+        let font: Font
+        let padding: CGFloat
+
+        init(rowCount: Int) {
+            switch rowCount {
+            case ...2: circle = 32; emoji = 18; font = .body; padding = 8
+            case 3:    circle = 28; emoji = 16; font = .callout; padding = 6
+            default:   circle = 24; emoji = 14; font = .subheadline; padding = 4
+            }
+        }
+    }
+
     let habit: WidgetHabit
+    var size = Size(rowCount: 4)
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             ZStack {
                 Circle()
                     .stroke(habit.isCompleted ? habitColor(for: habit.colorName) : Color.secondary.opacity(0.3), lineWidth: 1.5)
-                    .frame(width: 20, height: 20)
+                    .frame(width: size.circle, height: size.circle)
                 if habit.isCompleted {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.system(size: size.circle * 0.42, weight: .bold))
                         .foregroundStyle(habitColor(for: habit.colorName))
                 } else if let emoji = habit.emoji, !emoji.isEmpty {
-                    Text(emoji).font(.system(size: 11))
+                    Text(emoji).font(.system(size: size.emoji))
                 }
             }
             Text(habit.name)
-                .font(.caption.weight(habit.isCompleted ? .regular : .medium))
+                .font(size.font.weight(habit.isCompleted ? .regular : .medium))
                 .foregroundStyle(habit.isCompleted ? .secondary : .primary)
                 .strikethrough(habit.isCompleted)
                 .lineLimit(1)
+                .minimumScaleFactor(0.85)
         }
-        .padding(.vertical, 5)
+        .padding(.vertical, size.padding)
+        .frame(maxHeight: .infinity)
         .contentShape(Rectangle())
     }
 }
