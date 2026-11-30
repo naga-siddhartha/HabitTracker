@@ -90,6 +90,9 @@ struct HabitTimelineProvider: TimelineProvider {
 // MARK: - Colors
 
 private let goldColor = Color(red: 0.969, green: 0.776, blue: 0.173)
+/// Brand violet from the extension's own asset catalog (light and dark). Named explicitly
+/// because `.accentColor` in a widget falls back to system blue.
+private let brandViolet = Color("AccentColor")
 
 private func habitColor(for colorName: String) -> Color {
     switch colorName {
@@ -103,7 +106,7 @@ private func habitColor(for colorName: String) -> Color {
     case "pink": return .pink
     case "indigo": return .indigo
     case "brown": return .brown
-    default: return .accentColor
+    default: return brandViolet
     }
 }
 
@@ -116,7 +119,7 @@ struct SmallWidgetView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 4) {
                 Image(systemName: entry.isPerfect ? "checkmark.circle.fill" : "circle.dotted")
-                    .foregroundStyle(entry.isPerfect ? goldColor : .accentColor)
+                    .foregroundStyle(entry.isPerfect ? goldColor : brandViolet)
                     .font(.system(size: 12, weight: .semibold))
                 Text("Today")
                     .font(.caption.weight(.semibold))
@@ -208,7 +211,7 @@ struct MediumWidgetView: View {
                     .font(.system(size: 20, weight: .medium, design: .rounded))
                     .foregroundStyle(.secondary))
                 ProgressView(value: entry.progress)
-                    .tint(entry.isPerfect ? goldColor : .accentColor)
+                    .tint(entry.isPerfect ? goldColor : brandViolet)
                     .frame(maxWidth: 80)
             }
             .frame(maxWidth: 90)
@@ -273,7 +276,7 @@ struct LargeWidgetView: View {
                     .font(.system(size: 20, weight: .medium, design: .rounded))
                     .foregroundStyle(.secondary))
                 ProgressView(value: entry.progress)
-                    .tint(entry.isPerfect ? goldColor : .accentColor)
+                    .tint(entry.isPerfect ? goldColor : brandViolet)
                     .frame(maxWidth: 80)
             }
             .frame(maxWidth: 90)
@@ -375,7 +378,7 @@ struct AccessoryCircularView: View {
                     .stroke(Color.secondary.opacity(0.3), lineWidth: 3)
                 Circle()
                     .trim(from: 0, to: entry.progress)
-                    .stroke(entry.isPerfect ? goldColor : .accentColor, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .stroke(entry.isPerfect ? goldColor : brandViolet, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                     .rotationEffect(.degrees(-90))
             }
             if entry.isPerfect {
