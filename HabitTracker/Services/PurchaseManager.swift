@@ -163,4 +163,13 @@ final class PurchaseManager {
         _isAdFree = value
         UserDefaults.standard.set(value, forKey: Self.cacheKey)
     }
+
+    #if DEBUG
+    /// For use in unit tests only — resets in-memory and cached state.
+    func _resetForTesting() {
+        _isAdFree = false
+        message = nil
+        UserDefaults.standard.removeObject(forKey: Self.cacheKey)
+    }
+    #endif
 }

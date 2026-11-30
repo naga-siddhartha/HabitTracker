@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E4FF00011234ABCD5678EF00 /* HabitTracker.storekit in Resources */ = {isa = PBXBuildFile; fileRef = E4FF00001234ABCD5678EF00 /* HabitTracker.storekit */; };
 		E4AD556E2F1725900053BADC /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E4AD556D2F1725900053BADC /* WidgetKit.framework */; };
 		E4AD55702F1725900053BADC /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E4AD556F2F1725900053BADC /* SwiftUI.framework */; };
 		E4AD557D2F1725910053BADC /* HabitTrackerWidgetExtensionExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E4AD556B2F1725900053BADC /* HabitTrackerWidgetExtensionExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -52,6 +53,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		E4FF00001234ABCD5678EF00 /* HabitTracker.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = "HabitTracker.storekit"; sourceTree = "<group>"; };
 		E4AD542E2F1723490053BADC /* HabitTracker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HabitTracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E4AD543F2F17234B0053BADC /* HabitTrackerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HabitTrackerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E4AD54492F17234B0053BADC /* HabitTrackerUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HabitTrackerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -160,6 +162,7 @@
 		E4AD54252F1723490053BADC = {
 			isa = PBXGroup;
 			children = (
+				E4FF00001234ABCD5678EF00 /* HabitTracker.storekit */,
 				E4AD54302F1723490053BADC /* HabitTracker */,
 				E4AD54422F17234B0053BADC /* HabitTrackerTests */,
 				E4AD544C2F17234B0053BADC /* HabitTrackerUITests */,
@@ -375,6 +378,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E4FF00011234ABCD5678EF00 /* HabitTracker.storekit in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
