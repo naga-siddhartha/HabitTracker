@@ -95,7 +95,6 @@ enum MarketingDemoSeeder {
         let entry = HabitEntry(date: date, isCompleted: true)
         if habit.reminderIntervalMinutes > 0 {
             // expectedCompletions(on:) is MainActor, call synchronously here
-            let cal = Calendar.current
             let startMins = 8 * 60   // 8 AM default
             let endMins   = 22 * 60  // 10 PM default
             let count = max(1, (endMins - startMins) / habit.reminderIntervalMinutes + 1)
