@@ -42,6 +42,11 @@ final class PurchaseManager {
 
     /// Call once at launch.
     func start() {
+        #if DEBUG
+        // In marketing demo mode isAdFree is always true; skip StoreKit to avoid
+        // triggering Apple ID sign-in prompts in the simulator.
+        if MarketingDemoSeeder.isActive { return }
+        #endif
         guard updatesTask == nil else { return }
         updatesTask = Task { [weak self] in
             for await result in Transaction.updates {

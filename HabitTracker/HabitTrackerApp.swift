@@ -64,8 +64,13 @@ struct HabitTrackerApp: App {
                         habits: store.fetchHabits(),
                         cloudSyncOn: containerProvider.isCloudSyncEnabled
                     )
+                    #if DEBUG
+                    let isDemoMode = MarketingDemoSeeder.isActive
+                    #else
+                    let isDemoMode = false
+                    #endif
                     let pm = PurchaseManager.shared
-                    if pm.removeAdsProduct == nil && !pm.isAdFree {
+                    if !isDemoMode && pm.removeAdsProduct == nil && !pm.isAdFree {
                         Task { await pm.loadProduct() }
                     }
                 }
