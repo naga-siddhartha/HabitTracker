@@ -64,6 +64,10 @@ struct HabitTrackerApp: App {
                         habits: store.fetchHabits(),
                         cloudSyncOn: containerProvider.isCloudSyncEnabled
                     )
+                    let pm = PurchaseManager.shared
+                    if pm.removeAdsProduct == nil && !pm.isAdFree {
+                        Task { await pm.loadProduct() }
+                    }
                 }
                 .alert("Your habits couldn't be opened", isPresented: $showingStoreError) {
                     Button("OK", role: .cancel) {}

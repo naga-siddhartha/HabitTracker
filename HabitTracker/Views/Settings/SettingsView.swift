@@ -141,28 +141,30 @@ struct SettingsView: View {
                     Text("Thank you!").foregroundStyle(.secondary)
                 }
             } else {
-                Button {
-                    Task { await purchases.purchaseRemoveAds() }
-                } label: {
-                    SettingsRow(icon: "sparkles", iconColor: .brandPurple, title: "Remove Ads") {
-                        if purchases.isWorking || purchases.isLoadingProduct {
-                            ProgressView()
-                        } else if let price = purchases.removeAdsProduct?.displayPrice {
-                            Text(price).foregroundStyle(.secondary)
-                        } else {
-                            #if DEBUG
-                            if CommandLine.arguments.contains("-mockRemoveAdsPrice") {
-                                Text("$2.99").foregroundStyle(.secondary)
+                if !purchases.productUnavailable {
+                    Button {
+                        Task { await purchases.purchaseRemoveAds() }
+                    } label: {
+                        SettingsRow(icon: "sparkles", iconColor: .brandPurple, title: "Remove Ads") {
+                            if purchases.isWorking || purchases.isLoadingProduct {
+                                ProgressView()
+                            } else if let price = purchases.removeAdsProduct?.displayPrice {
+                                Text(price).foregroundStyle(.secondary)
+                            } else {
+                                #if DEBUG
+                                if CommandLine.arguments.contains("-mockRemoveAdsPrice") {
+                                    Text("$2.99").foregroundStyle(.secondary)
+                                }
+                                #endif
                             }
-                            #endif
                         }
                     }
-                }
-                .buttonStyle(.plain)
-                .disabled(purchases.isWorking || purchases.isLoadingProduct)
-                .task {
-                    if purchases.removeAdsProduct == nil {
-                        await purchases.loadProduct()
+                    .buttonStyle(.plain)
+                    .disabled(purchases.isWorking || purchases.isLoadingProduct)
+                    .task {
+                        if purchases.removeAdsProduct == nil {
+                            await purchases.loadProduct()
+                        }
                     }
                 }
 
@@ -177,7 +179,7 @@ struct SettingsView: View {
                 .disabled(purchases.isWorking || purchases.isLoadingProduct)
             }
         } footer: {
-            if !purchases.isAdFree {
+            if !purchases.isAdFree && !purchases.productUnavailable {
                 Text("One-time purchase. Also removes ads on your other devices signed in to the same Apple Account.")
             }
         }

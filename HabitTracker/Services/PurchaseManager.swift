@@ -28,6 +28,8 @@ final class PurchaseManager {
     private(set) var removeAdsProduct: Product?
     private(set) var isWorking = false
     private(set) var isLoadingProduct = false
+    /// True when the last loadProduct call returned no product or threw; cleared on retry.
+    private(set) var productUnavailable = false
     /// User-facing message after a failed or pending purchase/restore.
     var message: String?
 
@@ -55,6 +57,7 @@ final class PurchaseManager {
     func loadProduct() async {
         guard !isLoadingProduct else { return }
         isLoadingProduct = true
+        productUnavailable = false
         defer { isLoadingProduct = false }
         do {
             let products = try await Product.products(for: [Self.removeAdsProductID])
@@ -62,6 +65,7 @@ final class PurchaseManager {
                 removeAdsProduct = product
             } else {
                 logger.error("loadProduct: no products returned for ID \(Self.removeAdsProductID, privacy: .public)")
+                productUnavailable = true
             }
         } catch let skError as StoreKitError {
             switch skError {
@@ -70,17 +74,16 @@ final class PurchaseManager {
             default:
                 logger.error("loadProduct: StoreKit error — \(skError.localizedDescription, privacy: .public)")
             }
+            productUnavailable = true
         } catch {
             logger.error("loadProduct: unexpected error — \(error.localizedDescription, privacy: .public)")
+            productUnavailable = true
         }
     }
 
     func purchaseRemoveAds() async {
         if removeAdsProduct == nil { await loadProduct() }
-        guard let product = removeAdsProduct else {
-            message = "Remove Ads is not available right now. Check your internet connection and try again."
-            return
-        }
+        guard let product = removeAdsProduct else { return }
         isWorking = true
         defer { isWorking = false }
         do {
@@ -169,6 +172,8 @@ final class PurchaseManager {
     func _resetForTesting() {
         _isAdFree = false
         message = nil
+        removeAdsProduct = nil
+        productUnavailable = false
         UserDefaults.standard.removeObject(forKey: Self.cacheKey)
     }
     #endif
